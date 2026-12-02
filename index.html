@@ -128,10 +128,9 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
   <span class="in-only"><button class="bellbtn" onclick="openNotifs()">🔔<b id="badge">0</b></button></span>
 </div>
 
-<div class="pcnote">🚫 PC players are not allowed</div>
 
 <section class="view on" id="vHome">
-  <div class="auth out-only"><h2>Browse matches, sign in to play</h2><p>Sign in to join matches and use your wallet. New players get 25 bonus coins to try tournaments (bonus coins cannot be withdrawn or used in Game rooms).</p>
+  <div class="auth out-only"><h2>Browse matches, sign in to play</h2><p>Sign in to join matches and use your wallet. New players can claim free coins (5 coins a day, up to 2 claims) to try matches. Free coins cannot be withdrawn, but prizes you win with them can.</p>
     <p class="lgnote">🔞 18+ only. By continuing you accept our <a href="terms.html">Terms</a>, <a href="terms.html#refund">Refund Policy</a> and <a href="privacy.html">Privacy Policy</a>.</p>
     <button class="gbtn" onclick="loginWithGoogle()">Continue with Google</button>
     <div class="or">OR LOGIN WITH PASSWORD</div>
@@ -142,7 +141,11 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
       <button class="gbtn" id="lgBtn" type="submit">Login with password</button>
       <p class="lgnote">First time? Tap "Continue with Google" once, then open Account and set a password. After that you can log in with either.<br>Forgot your password? Continue with Google and set a new one in Account.</p>
     </form></div>
-  <div class="auth in-only"><div class="bal"><small>Wallet balance</small><h2><span id="coins">0</span> Coins</h2></div></div>
+  <div class="wcard in-only"><div class="wtop"><span>👛 <b>My wallet</b></span><span class="wtot">Total <b id="coins">0</b> coins</span></div>
+    <div class="wgrid"><div class="wbox"><small>MAIN BALANCE</small><b id="wMain">0</b></div><div class="wbox"><small>FREE COINS</small><b id="wFree">0</b></div></div>
+    <div class="wbtns"><button class="wadd" type="button" onclick="v7AddCoins()">⊕ Add balance</button><button class="wclaim" type="button" id="wClaimBtn" onclick="v7Claim(this)">🎁 Claim 5 coins</button></div>
+    <p class="wnote" id="wNote"></p></div>
+  <div class="lotban" onclick="v7OpenLot()"><div><b>🎟 Lucky Draw</b><small>Join with your Main Balance and win coins</small></div><span class="lotgo">Open →</span></div>
   <div class="card in-only"><h3>My Rooms</h3><p>Room ID and password of the matches you joined.</p><div id="roomList"></div><button class="gbtn" style="margin-top:10px" onclick="loadRooms()">Refresh</button></div>
   <div class="card in-only" id="refCard"><h3>🎁 Invite Friends</h3>
     <p>Share your personal link with friends. When a new friend signs in with your link, adds coins (first deposit) and plays a match, you get coins. Coins are guaranteed, and how many you get depends on your luck 🍀</p>
@@ -166,7 +169,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
   <div class="auth"><div class="bal"><small>Wallet balance</small><h2><span id="coins2">0</span> Coins</h2><small>Minimum withdrawal: 100 coins.</small></div></div>
   <div class="card"><h3>Your wallet details</h3>
     <div class="row2"><span>Withdrawable coins</span><b style="color:var(--g)" id="wdOk">-</b></div>
-    <div class="row2"><span>Bonus coins (locked)</span><b style="color:#fff" id="wdBonus">-</b></div>
+    <div class="row2"><span>Free coins (cannot be withdrawn)</span><b style="color:#fff" id="wdBonus">-</b></div>
     <div class="row2"><span>Game Profile (UID)</span><b style="color:#fff" id="wdUid">-</b></div>
     <p class="lgnote" id="wdNote" style="margin-bottom:10px"></p>
     <button class="gbtn" id="uidVerBtn" style="display:none;margin-top:6px" onclick="$('wShot').click()">Verify my UID (upload screenshot)</button>
@@ -191,7 +194,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
 <section class="view" id="vWinners">
   <button class="back" onclick="show('vHome')">← Back</button>
   <h2 class="stitle">Winners</h2>
-  <div class="seg"><button id="wvRes" class="on" onclick="setWinView('res')">Results</button><button id="wvLb" onclick="setWinView('lb')">🏅 Leaderboard</button></div>
+  <div class="seg"><button id="wvRes" class="on" onclick="setWinView('res')">Results</button><button id="wvLb" onclick="setWinView('lb')">🏅 Leaderboard</button><button id="wvLot" onclick="setWinView('lot')">🎟 Lottery</button></div>
   <div id="lbWrap" style="display:none">
     <div class="seg"><button id="lbW" class="on" onclick="setLb('weekly')">This week</button><button id="lbA" onclick="setLb('all')">All time</button></div>
     <div id="lbBox"></div>
@@ -200,6 +203,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
   <div class="seg"><button id="wtSolo" class="on" onclick="setWin('Solo')">Solo</button><button id="wtDuo" onclick="setWin('Duo')">Duo</button><button id="wtSquad" onclick="setWin('Squad')">Squad</button><button id="wtCS" onclick="setWin('CS')">CS</button></div>
   <div id="winBox"></div>
   </div>
+  <div id="lotWinWrap" style="display:none"><div id="lotWinBox"></div></div>
 </section>
 
 <section class="view" id="vAccount">
@@ -216,8 +220,22 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
     <p class="lgnote">Forgot your password? Logout, continue with Google, then set a new one here. Changing the password logs you out on all other devices.</p></div>
   <div class="card"><h3>My History</h3><p>Your matches, payments and withdrawals.</p><button class="gbtn" onclick="openHistory()">View History</button></div>
   <div class="card"><h3>Rules</h3><ol class="rules" id="rulesList"></ol></div>
+  <div class="card" id="ytCard" style="display:none"><h3>🎬 Videos</h3><div id="ytBox" style="margin-top:10px"></div></div>
   <div class="card"><p><a href="terms.html" style="color:var(--g)">Terms &amp; Conditions</a> &nbsp;•&nbsp; <a href="terms.html#refund" style="color:var(--g)">Refund &amp; Withdrawal Policy</a> &nbsp;•&nbsp; <a href="privacy.html" style="color:var(--g)">Privacy Policy</a></p>
     <a class="gbtn" data-support="Hi TournamentsNP support, I need help." style="margin-top:12px;text-decoration:none">💬 Contact support</a></div>
+</section>
+<section class="view" id="vLottery">
+  <button class="back" onclick="show('vHome')">← Back</button>
+  <h2 class="stitle">🎟 Lucky Draw</h2>
+  <div class="seg"><button id="ltOn" class="on" onclick="v7LotTab('on')">Ongoing</button><button id="ltRes" onclick="v7LotTab('res')">Results</button></div>
+  <div id="ltBox"></div>
+  <div class="card"><h3>How it works</h3><ol class="rules">
+    <li>Join with your <b>Main Balance</b> only. Free coins cannot be used in Lucky Draw.</li>
+    <li>One entry per player in each draw. The entry fee is not returned after you join, unless the draw is cancelled.</li>
+    <li>The draw happens at the shown time, even if it is not full. At least the minimum players must join, otherwise the draw is cancelled and everybody gets the entry fee back in the Main Balance.</li>
+    <li>There are 3 winners. Their prizes are added to your Main Balance at once, so you can withdraw them.</li>
+    <li>Winners are picked by the site's random draw. In special draws the admin may pick winners from the players who joined. Every result shows how the winners were chosen.</li>
+    <li>Fake or multiple accounts are not allowed and can lose the prize. The admin's decision is final. 18+ only.</li></ol></div>
 </section>
 <section class="view" id="vHistory">
   <button class="back" onclick="show('vAccount')">← Back</button>
@@ -663,7 +681,7 @@ ${SK.map(i => '#' + i + ':empty::before,#' + i + ':empty::after').join(',')}{con
 
   /* ---------- loading states on buttons + thin progress bar ---------- */
   const LBL = {gameCreate: 'Creating…', gameJoin: 'Joining…', gameBegin: 'Starting…', gameCancel: 'Cancelling…', gamePlay: 'Starting…', gameSubmit: 'Sending score…', gameProfileSave: 'Saving…', joinMatch: 'Joining…',
-    submitPayment: 'Sending…', submitWithdrawal: 'Sending…', pwSet: 'Saving…', uidScan: 'Reading screenshot…', uidVerifyShot: 'Checking…', applyReferral: 'Applying…', clearNotifications: 'Clearing…', checkPlayer: 'Checking…', gameMine: 'Refreshing…', getHistory: 'Loading…'};
+    submitPayment: 'Sending…', submitWithdrawal: 'Sending…', pwSet: 'Saving…', uidScan: 'Reading screenshot…', uidVerifyShot: 'Checking…', applyReferral: 'Applying…', clearNotifications: 'Clearing…', checkPlayer: 'Checking…', gameMine: 'Refreshing…', getHistory: 'Loading…', claimFreeCoins: 'Claiming…', lotteryJoin: 'Joining…', walletInfo: 'Loading…'};
   const BYTXT = [[/create/, 'Creating…'], [/join/, 'Joining…'], [/start|play/, 'Starting…'], [/cancel/, 'Cancelling…'], [/save|set /, 'Saving…'], [/refresh|reload/, 'Refreshing…'], [/withdraw|submit|send|pay/, 'Sending…'], [/sign|log ?in|continue/, 'Signing in…'], [/clear|delete/, 'Clearing…'], [/verify|check/, 'Checking…']];
   const bar = document.createElement('div'); bar.id = 'rrrBar'; document.body.appendChild(bar);
   let pend = 0, barT = 0, last = {el: null, t: 0}, gBtn = null;
@@ -732,7 +750,7 @@ async function loadWalletInfo() {
     const r2 = x => Math.round(Number(x) * 100) / 100;
     $('wdOk').innerText = r2(d.withdrawable) + ' coins'; $('wdBonus').innerText = r2(d.bonus) + ' coins';
     $('wdUid').innerText = d.uidVerified ? '✅ Verified' : d.uidState === 'review' ? '🔎 Under admin review' : '⏳ Not verified'; $('uidVerBtn').style.display = (d.uidVerified || d.uidState === 'review') ? 'none' : 'block';
-    $('wdNote').innerText = 'Bonus coins can be used in tournaments, but cannot be withdrawn or used in Game rooms. Coins you add and prizes you win are withdrawable. Your first withdrawal needs a verified Game Profile (one-time).';
+    $('wdNote').innerText = 'Free coins can be used in matches and Game rooms, but they cannot be withdrawn. Coins you add and every prize you win are withdrawable. Your first withdrawal needs a verified Game Profile (one-time).';
   } catch (e) {}
 }
 let SHOT = {id: '', uid: '', ign: ''};
@@ -883,5 +901,146 @@ function cdText(t) {
 setInterval(() => document.querySelectorAll('.cd').forEach(el => { el.textContent = cdText(el.dataset.t); }), 1000);
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+<style>
+.wcard{border-radius:20px;padding:16px;margin-bottom:14px;background:linear-gradient(135deg,#0b2f45,#0f4c5c 60%,#115e59);border:1px solid #1d5a66}
+.wtop{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:17px;margin-bottom:12px}.wtop small,.wtop .wtot{font-size:12px;color:#a7d3d6}.wtot b{color:#fff}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wbox{background:rgba(255,255,255,.09);border-radius:14px;padding:12px}.wbox small{display:block;font-size:11px;letter-spacing:.06em;color:#a7d3d6;font-weight:700}.wbox b{display:block;color:#fff;font-size:26px;margin-top:4px;font-family:'Oswald',sans-serif}
+.wbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.wbtns button{border-radius:999px;padding:13px 6px;font-weight:700;font-size:14px;cursor:pointer}
+.wadd{background:#fff;color:#0b2f45;border:0}.wclaim{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+.wnote{font-size:12px;color:#cbe7e9;margin-top:10px;line-height:1.45}
+.lotban{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#2a1f6b,#5b3fd6);border:1px solid #4b3aa8;border-radius:18px;padding:14px 16px;margin-bottom:14px;cursor:pointer}
+.lotban b{display:block;color:#fff;font-size:18px;font-family:'Oswald',sans-serif}.lotban small{color:#d6ccff;font-size:12px}.lotgo{background:#fff;color:#2a1f6b;font-weight:700;border-radius:999px;padding:9px 16px;font-size:13px;flex:none}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
+.lban{position:relative;height:120px;display:flex;align-items:flex-end;padding:14px}.lban .lti{color:#fff;font-size:22px;font-family:'Oswald',sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.lban .lpz{position:absolute;top:10px;right:10px;background:#fff;color:#111;font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px}.lban .lbt{position:absolute;top:8px;left:14px;font-size:44px;opacity:.9}
+.lbd{padding:12px 14px 14px}.lmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:8px}.lmeta b{color:#fff}
+.lbar{height:6px;background:#0e1422;border-radius:3px;overflow:hidden}.lbar i{display:block;height:100%;background:linear-gradient(90deg,#4aa3ff,#7c5cff)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.lrow small{color:var(--mut);font-size:12px}
+.ljoin{background:#f0716f;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:800;font-size:14px;cursor:pointer;flex:none}.ljoin:disabled{background:#2a3350;color:#7b86a3}
+.lwin{display:block;color:var(--mut);font-size:12px;margin-top:8px}
+.lres{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.lres h4{font-size:17px}.lres small{color:var(--mut);font-size:12px}
+.lres .w{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:#fff}.lres .w b{color:var(--g)}
+.yt{margin-bottom:14px}.ytp{position:relative;aspect-ratio:16/9;border-radius:14px;background-size:cover;background-position:center;background-color:#0e1422;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ytp span{width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;padding-left:5px}
+.ytf{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.ytf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.ytt{color:#fff;font-weight:600;font-size:14px;margin-top:6px}
+</style>
+<script>
+/* ---------- V7 additions: Main balance + Free coins, claim, Lucky Draw, videos ---------- */
+(function () {
+  const _sc = setCoins, r2 = x => Math.round(Number(x) * 100) / 100;
+  let FW = {coins: 0, free: 0, main: 0, claimCoins: 5, canClaim: false, claimWhy: '', firstLeft: 0}, tm = 0;
+  Object.assign(MSG, {
+    FREE_QUOTA: 'You have already used your free claims.\n\nTo get free coins again: add coins with e-Sewa, use up your whole Main Balance (it must reach 0), then you can claim once more.',
+    FREE_MAIN: 'Free coins can be claimed only when your Main Balance is exactly 0.',
+    FREE_TODAY: 'You already claimed free coins today. Come back tomorrow.',
+    LOT_CLOSED: 'This Lucky Draw is closed.', LOT_FULL: 'This Lucky Draw is full.',
+    LOT_LOW_MAIN: 'Lucky Draw can be joined only with your MAIN balance. Free coins cannot be used here. Add coins or win prizes first.',
+    BONUS_GAME: 'Free coins cannot be used in Game rooms right now.',
+    BONUS_LOCKED: 'Free coins cannot be withdrawn. You can withdraw only coins you added or won (see "Withdrawable coins" in Wallet).'
+  });
+  function render() {
+    if (!$('wMain')) return;
+    $('wMain').textContent = r2(FW.main); $('wFree').textContent = r2(FW.free);
+    $('wClaimBtn').innerHTML = '🎁 Claim ' + FW.claimCoins + ' coins';
+    const w = FW.claimWhy;
+    $('wNote').textContent = FW.canClaim ? '✅ You can claim ' + FW.claimCoins + ' free coins now.' + (FW.firstLeft ? ' Free claims left: ' + FW.firstLeft + ' (1 per day).' : '')
+      : w === 'FREE_TODAY' ? 'You already claimed today. Come back tomorrow.'
+      : w === 'FREE_MAIN' ? 'Free coins can be claimed when your Main Balance is 0.'
+      : w === 'FREE_QUOTA' ? 'Free claims finished. Add coins and use them up to claim again.' : '';
+  }
+  async function sync() {
+    if (!token) return;
+    try { const d = await api('walletInfo'); if (d.status !== 'SUCCESS') return; if (d.free === undefined) { d.free = d.bonus || 0; d.main = d.withdrawable || 0; } FW = d; _sc(d.coins); render(); } catch (e) {}
+  }
+  function soon() { clearTimeout(tm); tm = setTimeout(sync, 700); }
+  setCoins = c => { _sc(c); soon(); };
+  window.v7Sync = sync;
+  window.v7Claim = btn => guarded(btn, async () => {
+    const d = await api('claimFreeCoins');
+    if (d.status === 'SUCCESS') { alert('🎉 ' + d.claimed + ' free coins added to your wallet!'); return sync(); }
+    if (d.status === 'Banned') return;
+    let m = MSG[d.status] || d.status;
+    if (d.status === 'FREE_MAIN') m += '\n\nYour Main Balance now: ' + r2(d.main) + ' coins.';
+    alert('⚠️ ' + m); sync();
+  });
+  window.v7AddCoins = () => {
+    openWallet();
+    setTimeout(() => { if ($('payBox').style.display === 'none') toggleQR(); $('qrBtn').scrollIntoView({behavior: 'smooth', block: 'center'}); }, 150);
+  };
+
+  /* ---------- Lucky Draw ---------- */
+  NAVOF.vLottery = 'nHome';
+  let LOT = null, ltTab = 'on', MY = [];
+  const GR = ['linear-gradient(135deg,#0f3d2e,#1f7a4d)', 'linear-gradient(135deg,#2a1f6b,#6a4cf0)', 'linear-gradient(135deg,#7a4a00,#e09a00)'];
+  const when = t => t ? new Date(t).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true}) : '';
+  function amts(prize, pct) { const a = pct.map(p => Math.floor(prize * p / 100 + 1e-9)); a[0] += prize - a.reduce((x, y) => x + y, 0); return a; }
+  function left(t) { const s = Math.round((t - Date.now()) / 1000); if (s <= 0) return 'drawing soon'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm left'; }
+  function resHtml(list) {
+    return list.length ? list.map(x => `<div class="lres"><h4>${esc(x.title)}</h4><small>Draw on ${when(x.at)} • Prize 🪙 ${x.prize} • ${x.n} players${x.how ? ' • ' + esc(x.how) : ''}</small>` +
+      (x.cancelled ? '<div class="w" style="color:#f87171">Cancelled: not enough players. Everybody got the entry fee back.</div>' :
+        x.winners.map(w => `<div class="w"><span>${['🥇', '🥈', '🥉'][w.pos - 1] || '#' + w.pos} ${esc(w.name)}</span><b>${w.prize} coins</b></div>`).join('')) + '</div>').join('') : '<p class="empty">No results yet.</p>';
+  }
+  function renderLot() {
+    const box = $('ltBox'); if (!box) return;
+    if (!LOT) { box.innerHTML = '<p class="empty">Could not load the Lucky Draws. Please try again.</p>'; return; }
+    if (ltTab === 'res') { box.innerHTML = resHtml(LOT.done || []); return; }
+    const o = LOT.open || [];
+    box.innerHTML = o.length ? o.map((x, i) => {
+      const a = amts(x.prize, x.split), joined = MY.indexOf(x.id) > -1, full = x.n >= x.max, dis = joined || full || x.over;
+      return `<div class="lcard"><div class="lban" style="background:${GR[i % 3]}"><span class="lbt">🎟</span><span class="lpz">🪙 ${x.prize}</span><b class="lti">${esc(x.title)}</b></div><div class="lbd">
+        <div class="lmeta"><span>⏰ ${when(x.at)} • <span class="cdl" data-at="${x.at}">${left(x.at)}</span></span><span>Entry <b>${x.fee}</b></span></div>
+        <div class="lbar"><i style="width:${Math.min(100, Math.round(x.n / x.max * 100))}%"></i></div>
+        <div class="lrow"><small>${x.n}/${x.max} joined • min ${x.min} needed</small><button class="ljoin" ${dis ? 'disabled' : ''} onclick="v7LotJoin(this,'${esc(x.id)}')">${joined ? '✅ Joined' : x.over ? 'Drawing…' : full ? 'Full' : '🪙 ' + x.fee + ' JOIN ›'}</button></div>
+        <small class="lwin">Winners: ${a.map((v, k) => ['🥇', '🥈', '🥉'][k] + ' ' + v).join(' • ')} coins</small></div></div>`;
+    }).join('') : '<p class="empty">No Lucky Draw is open right now. Please check again soon.</p>';
+  }
+  function renderLotWin() { const b = $('lotWinBox'); if (b && LOT) b.innerHTML = resHtml(LOT.done || []); }
+  async function loadLot() {
+    try { LOT = await (await fetch(WEB_APP_URL + '?action=getLottery')).json(); if (!LOT || !LOT.open) LOT = null; } catch (e) { LOT = null; }
+    if (token) { try { const m = await api('lotteryMine'); if (m.status === 'SUCCESS') MY = m.joined || []; } catch (e) {} }
+    renderLot(); renderLotWin();
+  }
+  window.v7OpenLot = () => { show('vLottery'); $('ltBox').innerHTML = '<p class="empty">Loading...</p>'; loadLot(); };
+  window.v7LotTab = t => { ltTab = t; $('ltOn').classList.toggle('on', t === 'on'); $('ltRes').classList.toggle('on', t === 'res'); renderLot(); };
+  window.v7LotJoin = (btn, id) => {
+    if (!token) return needLogin();
+    const x = ((LOT && LOT.open) || []).find(v => v.id === id); if (!x) return;
+    guarded(btn, async () => {
+      if (!(await rrrConfirm('Join "' + x.title + '" for ' + x.fee + ' coins?\n\nIt is paid from your MAIN balance (free coins cannot be used). Your Main Balance now: ' + r2(FW.main) + ' coins.\n\nIf fewer than ' + x.min + ' players join, your coins are returned.'))) return;
+      const d = await api('lotteryJoin', {id});
+      if (d.status === 'SUCCESS') { setCoins(d.newBalance); alert('✅ You joined ' + x.title + '! Winners are announced at the draw time. Good luck 🍀'); loadLot(); }
+      else if (d.status !== 'Banned') { alert('❌ ' + (d.status === 'ALREADY_JOINED' ? 'You have already joined this draw.' : (MSG[d.status] || d.status))); loadLot(); }
+    });
+  };
+  setInterval(() => { document.querySelectorAll('.cdl').forEach(e => { e.textContent = left(+e.dataset.at); }); }, 15000);
+  setInterval(() => { if (document.visibilityState === 'visible' && $('vLottery').classList.contains('on')) loadLot(); }, 30000);
+
+  /* Winners page: third button "Lottery" */
+  { const o = setWinView; setWinView = function (v) {
+      const lot = v === 'lot';
+      $('wvLot').classList.toggle('on', lot); $('lotWinWrap').style.display = lot ? 'block' : 'none';
+      if (lot) { $('wvRes').classList.remove('on'); $('wvLb').classList.remove('on'); $('resWrap').style.display = 'none'; $('lbWrap').style.display = 'none'; loadLot(); }
+      else o(v);
+    }; }
+
+  /* ---------- Videos (play inside the site) ---------- */
+  async function loadVideos() {
+    try {
+      const v = ((await (await fetch(WEB_APP_URL + '?action=getVideos')).json()).videos) || [];
+      $('ytCard').style.display = v.length ? 'block' : 'none';
+      $('ytBox').innerHTML = v.map(x => `<div class="yt" data-id="${esc(x.id)}"><div class="ytp" onclick="v7Play(this)" style="background-image:url(https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg)"><span>▶</span></div>${x.title ? '<p class="ytt">' + esc(x.title) + '</p>' : ''}</div>`).join('');
+    } catch (e) {}
+  }
+  window.v7Play = el => {
+    const id = el.parentElement.dataset.id;
+    el.outerHTML = '<div class="ytf"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+  };
+  { const oa = openAccount; openAccount = function () { oa(); loadVideos(); }; }
+  { const ow = openWallet; openWallet = function () { ow(); }; }
+  if (token) soon();
+})();
 </script>
 </body></html>

@@ -233,7 +233,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
     <li>Join with your <b>Main Balance</b> only. Free coins cannot be used in Lucky Draw.</li>
     <li>One entry per player in each draw. The entry fee is not returned after you join, unless the draw is cancelled.</li>
     <li>The draw happens at the shown time, even if it is not full. At least the minimum players must join, otherwise the draw is cancelled and everybody gets the entry fee back in the Main Balance.</li>
-    <li>There are 3 winners. Their prizes are added to your Main Balance at once, so you can withdraw them.</li>
+    <li>There are 3 winners. The prize is shown on each draw (in some draws it is a share of the entry fees, so it grows as players join). Winners get their prize in the Main Balance at once, so they can withdraw it.</li>
     <li>Winners are picked by the site's random draw. In special draws the admin may pick winners from the players who joined. Every result shows how the winners were chosen.</li>
     <li>Fake or multiple accounts are not allowed and can lose the prize. The admin's decision is final. 18+ only.</li></ol></div>
 </section>
@@ -903,14 +903,14 @@ setInterval(() => document.querySelectorAll('.cd').forEach(el => { el.textConten
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <style>
-.wcard{border-radius:20px;padding:16px;margin-bottom:14px;background:linear-gradient(135deg,#0b2f45,#0f4c5c 60%,#115e59);border:1px solid #1d5a66}
-.wtop{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:17px;margin-bottom:12px}.wtop small,.wtop .wtot{font-size:12px;color:#a7d3d6}.wtot b{color:#fff}
+.wcard{border-radius:20px;padding:16px;margin-bottom:14px;background:linear-gradient(135deg,#1f2833,#131a29 55%,#3a2a05);border:1px solid #3a3320}
+.wtop{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:17px;margin-bottom:12px}.wtop .wtot{font-size:12px;color:var(--mut)}.wtot b{color:var(--g)}
 .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.wbox{background:rgba(255,255,255,.09);border-radius:14px;padding:12px}.wbox small{display:block;font-size:11px;letter-spacing:.06em;color:#a7d3d6;font-weight:700}.wbox b{display:block;color:#fff;font-size:26px;margin-top:4px;font-family:'Oswald',sans-serif}
+.wbox{background:#0e1422;border:1px solid var(--line);border-radius:14px;padding:12px}.wbox small{display:block;font-size:11px;letter-spacing:.06em;color:var(--mut);font-weight:700}.wbox b{display:block;color:var(--g);font-size:28px;margin-top:4px;font-family:'Oswald',sans-serif}
 .wbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .wbtns button{border-radius:999px;padding:13px 6px;font-weight:700;font-size:14px;cursor:pointer}
-.wadd{background:#fff;color:#0b2f45;border:0}.wclaim{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
-.wnote{font-size:12px;color:#cbe7e9;margin-top:10px;line-height:1.45}
+.wadd{background:var(--g);color:#1a1200;border:0}.wclaim{background:transparent;color:var(--g);border:1px solid #6b5420}
+.wnote{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.45}
 .lotban{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#2a1f6b,#5b3fd6);border:1px solid #4b3aa8;border-radius:18px;padding:14px 16px;margin-bottom:14px;cursor:pointer}
 .lotban b{display:block;color:#fff;font-size:18px;font-family:'Oswald',sans-serif}.lotban small{color:#d6ccff;font-size:12px}.lotgo{background:#fff;color:#2a1f6b;font-weight:700;border-radius:999px;padding:9px 16px;font-size:13px;flex:none}
 .lcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
@@ -923,6 +923,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 .lwin{display:block;color:var(--mut);font-size:12px;margin-top:8px}
 .lres{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.lres h4{font-size:17px}.lres small{color:var(--mut);font-size:12px}
 .lres .w{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:#fff}.lres .w b{color:var(--g)}
+#vWinners .seg button{padding:11px 4px;font-size:13px;white-space:nowrap}
 .yt{margin-bottom:14px}.ytp{position:relative;aspect-ratio:16/9;border-radius:14px;background-size:cover;background-position:center;background-color:#0e1422;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .ytp span{width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;padding-left:5px}
 .ytf{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.ytf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.ytt{color:#fff;font-weight:600;font-size:14px;margin-top:6px}
@@ -979,7 +980,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   function amts(prize, pct) { const a = pct.map(p => Math.floor(prize * p / 100 + 1e-9)); a[0] += prize - a.reduce((x, y) => x + y, 0); return a; }
   function left(t) { const s = Math.round((t - Date.now()) / 1000); if (s <= 0) return 'drawing soon'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm left'; }
   function resHtml(list) {
-    return list.length ? list.map(x => `<div class="lres"><h4>${esc(x.title)}</h4><small>Draw on ${when(x.at)} • Prize 🪙 ${x.prize} • ${x.n} players${x.how ? ' • ' + esc(x.how) : ''}</small>` +
+    return list.length ? list.map(x => `<div class="lres"><h4>${esc(x.title)}</h4><small>Draw on ${when(x.at)}${x.cancelled ? '' : ' • Prize 🪙 ' + x.prize} • ${x.n} players${x.how ? ' • ' + esc(x.how) : ''}</small>` +
       (x.cancelled ? '<div class="w" style="color:#f87171">Cancelled: not enough players. Everybody got the entry fee back.</div>' :
         x.winners.map(w => `<div class="w"><span>${['🥇', '🥈', '🥉'][w.pos - 1] || '#' + w.pos} ${esc(w.name)}</span><b>${w.prize} coins</b></div>`).join('')) + '</div>').join('') : '<p class="empty">No results yet.</p>';
   }
@@ -994,7 +995,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
         <div class="lmeta"><span>⏰ ${when(x.at)} • <span class="cdl" data-at="${x.at}">${left(x.at)}</span></span><span>Entry <b>${x.fee}</b></span></div>
         <div class="lbar"><i style="width:${Math.min(100, Math.round(x.n / x.max * 100))}%"></i></div>
         <div class="lrow"><small>${x.n}/${x.max} joined • min ${x.min} needed</small><button class="ljoin" ${dis ? 'disabled' : ''} onclick="v7LotJoin(this,'${esc(x.id)}')">${joined ? '✅ Joined' : x.over ? 'Drawing…' : full ? 'Full' : '🪙 ' + x.fee + ' JOIN ›'}</button></div>
-        <small class="lwin">Winners: ${a.map((v, k) => ['🥇', '🥈', '🥉'][k] + ' ' + v).join(' • ')} coins</small></div></div>`;
+        <small class="lwin">Winners: ${a.map((v, k) => ['🥇', '🥈', '🥉'][k] + ' ' + v).join(' • ')} coins${x.pct ? '<br>💡 The prize grows with every player who joins (up to 🪙 ' + x.maxPrize + ' when full).' : ''}</small></div></div>`;
     }).join('') : '<p class="empty">No Lucky Draw is open right now. Please check again soon.</p>';
   }
   function renderLotWin() { const b = $('lotWinBox'); if (b && LOT) b.innerHTML = resHtml(LOT.done || []); }

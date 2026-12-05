@@ -1044,4 +1044,88 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   if (token) soon();
 })();
 </script>
+<style id="v8css">
+/* ===== V8 fixes (added at the end; no old CSS or function was edited) ===== */
+/* 1) The class "or" was used for two different things: the "OR LOGIN WITH PASSWORD" divider AND the gold coin amounts in Rewards/Winners.
+      The divider style leaked onto the amounts (they moved down, turned grey, got extra lines). This puts the amounts back. */
+b.or{display:inline;margin:0;gap:0;font-size:inherit;font-weight:700;color:var(--g)}
+b.or:before,b.or:after{content:none;display:none}
+/* 2) Login card: clear, even spacing so everything reads line by line */
+.auth h2{margin:0 0 10px;line-height:1.25}
+.auth>p{margin:0 0 12px;line-height:1.55}
+.auth>p.lgnote{margin:0 0 4px;line-height:1.55}
+.auth .gbtn{margin-top:16px}
+.auth .or{margin:20px 0 6px}
+.lgform{display:block}
+.lgform .fg{display:block;margin-bottom:14px}
+.lgform .fg label{margin-bottom:6px}
+.lgform .rem{margin:6px 0 4px}
+.lgform .gbtn{margin-top:14px}
+.lgform .lgnote{margin-top:14px;line-height:1.6}
+/* 3) Phones (iPhone Safari) zoom the whole page when you tap an input smaller than 16px. This stops that. */
+@media (max-width:700px){.fc,select.fc,textarea.fc{font-size:16px}}
+</style>
+<script>
+/* ===== V8: Phone BACK button / swipe-back =====
+   Before: the site had only one browser page, so Back left the site. Now every screen change is a step in the browser history,
+   so Back goes to the previous screen. A pop-up (window, message box) also gets its own step, so Back closes only the pop-up.
+   A live match (one try) cannot be left by Back. */
+(function () {
+  var cur = 'vHome', fromPop = false, ovOpen = false, silent = false, orig = window.show;
+  if (typeof orig !== 'function') return;
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  try { history.replaceState({rrr: 1, v: 'vHome'}, ''); } catch (e) {}
+  window.show = function (id) {
+    orig(id);
+    if (fromPop) { cur = id; return; }
+    if (id !== cur) { cur = id; try { history.pushState({rrr: 1, v: id}, ''); } catch (e) {} }
+  };
+  function stay() { try { history.pushState({rrr: 1, v: cur}, ''); } catch (e) {} }
+  function top() {   // the pop-up that is on top right now ('' = none)
+    var d = document.getElementById('rrrDlg');
+    if (d && d.style.display !== 'none' && d.style.display !== '') return 'dlg';
+    var g = document.getElementById('profGate');
+    if (g && g.style.display === 'flex') return 'gate';
+    var ms = document.querySelectorAll('.modal');
+    for (var i = 0; i < ms.length; i++) if (ms[i].style.display === 'flex') return 'modal';
+    return '';
+  }
+  function sync() {   // a pop-up opened -> add one history step; all pop-ups closed by buttons -> remove that step
+    var o = !!top();
+    if (o && !ovOpen) { ovOpen = true; try { history.pushState({rrr: 1, v: cur, ov: 1}, ''); } catch (e) {} }
+    else if (!o && ovOpen) {
+      ovOpen = false;
+      if (history.state && history.state.ov) { silent = true; try { history.back(); } catch (e) { silent = false; } }
+    }
+  }
+  var mo = new MutationObserver(sync), opt = {attributes: true, attributeFilter: ['style']};
+  ['rrrDlg', 'profGate'].forEach(function (id) { var el = document.getElementById(id); if (el) mo.observe(el, opt); });
+  document.querySelectorAll('.modal').forEach(function (el) { mo.observe(el, opt); });
+  window.addEventListener('popstate', function (e) {
+    if (silent) { silent = false; return; }
+    if (e.state && e.state.ov) return;
+    var target = (e.state && e.state.v) || 'vHome', t = top();
+    if (t) {   // Back closes only the top pop-up
+      if (t === 'dlg') { var d = document.getElementById('rrrDlg'), no = d.querySelector('.no'); (no && no.style.display !== 'none' ? no : d.querySelector('.ok')).click(); }
+      else if (t === 'gate') { try { profNext = null; } catch (x) {} document.getElementById('profGate').style.display = 'none'; }
+      else closeModals();
+      if (top()) { try { history.pushState({rrr: 1, v: cur, ov: 1}, ''); } catch (x) {} }   // another pop-up is still open
+      return;
+    }
+    if (cur === 'vGamePlay') {
+      var bk = document.getElementById('gpBack');
+      if (bk && bk.style.display === 'none') { stay(); return; }   // live match: one try, cannot leave with Back
+      fromPop = true;
+      try { if (window.RRRG && RRRG.leave) RRRG.leave(); } finally { fromPop = false; }   // stops the running game properly
+      cur = 'vGames';
+      if (target === 'vGamePlay' || target === 'vGames') return;
+    }
+    try { if (!token && ['vWallet', 'vAccount', 'vHistory'].indexOf(target) > -1) target = 'vHome'; } catch (x) {}
+    if (target === 'vGamePlay') { stay(); return; }
+    fromPop = true;
+    try { window.show(target); } finally { fromPop = false; }
+    cur = target;
+  });
+})();
+</script>
 </body></html>

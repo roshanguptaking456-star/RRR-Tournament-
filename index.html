@@ -132,15 +132,21 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
 <section class="view on" id="vHome">
   <div class="auth out-only"><h2>Browse matches, sign in to play</h2><p>Sign in to join matches and use your wallet. New players can claim free coins (5 coins a day, up to 2 claims) to try matches. Free coins cannot be withdrawn, but prizes you win with them can.</p>
     <p class="lgnote">🔞 18+ only. By continuing you accept our <a href="terms.html">Terms</a>, <a href="terms.html#refund">Refund Policy</a> and <a href="privacy.html">Privacy Policy</a>.</p>
-    <button class="gbtn" onclick="loginWithGoogle()">Continue with Google</button>
-    <div class="or">OR LOGIN WITH PASSWORD</div>
+    <button class="gbtn" id="v9Access" type="button" onclick="v9Access(this)">🔑 Access my account</button>
+    <p class="lgnote" id="v9Last" style="display:none;text-align:center;margin-top:8px"></p>
+    <button class="gbtn v9b2" id="v9Create" type="button" onclick="v9Create(this)">✨ Create account</button>
+    <button class="v9link" id="v9OtherBtn" type="button" onclick="v9TglOther()">Use another account ▾</button>
+    <div id="v9Other" style="display:none">
+    <div class="or">LOGIN WITH EMAIL + PASSWORD</div>
     <form class="lgform" onsubmit="pwLogin(event)">
       <div class="fg"><label>Email</label><input id="lgEmail" class="fc" type="email" autocomplete="username" required placeholder="The email you use on this site"></div>
       <div class="fg"><label>Password</label><div class="pww"><input id="lgPw" class="fc" type="password" autocomplete="current-password" required maxlength="100" placeholder="Your site password"><button type="button" class="eye" onclick="tglPw('lgPw', this)">👁</button></div></div>
       <label class="rem"><input type="checkbox" id="lgRem" checked> Keep me logged in on this device</label>
       <button class="gbtn" id="lgBtn" type="submit">Login with password</button>
-      <p class="lgnote">First time? Tap "Continue with Google" once, then open Account and set a password. After that you can log in with either.<br>Forgot your password? Continue with Google and set a new one in Account.</p>
-    </form></div>
+      <p class="lgnote">Forgot your password? Tap "Access my account", then "Forgot password?".</p>
+    </form>
+    <button class="v9link" type="button" onclick="v9Access(this, true)">Choose a different Google account</button>
+    </div></div>
   <div class="wcard in-only"><div class="wtop"><span>👛 <b>My wallet</b></span><span class="wtot">Total <b id="coins">0</b> coins</span></div>
     <div class="wgrid"><div class="wbox"><small>MAIN BALANCE</small><b id="wMain">0</b></div><div class="wbox"><small>FREE COINS</small><b id="wFree">0</b></div></div>
     <div class="wbtns"><button class="wadd" type="button" onclick="v7AddCoins()">⊕ Add balance</button><button class="wclaim" type="button" id="wClaimBtn" onclick="v7Claim(this)">🎁 Claim 5 coins</button></div>
@@ -217,7 +223,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
       <div class="fg"><label>Repeat new password</label><input id="pwNew2" class="fc" type="password" autocomplete="new-password" minlength="8" maxlength="64" required></div>
       <button class="gbtn" id="pwBtn" type="submit">Set password</button>
     </form>
-    <p class="lgnote">Forgot your password? Logout, continue with Google, then set a new one here. Changing the password logs you out on all other devices.</p></div>
+    <p class="lgnote">Forgot your password? Logout, tap "Access my account", then "Forgot password?" to set a new one. Changing the password logs you out on all other devices.</p></div>
   <div class="card"><h3>My History</h3><p>Your matches, payments and withdrawals.</p><button class="gbtn" onclick="openHistory()">View History</button></div>
   <div class="card"><h3>Rules</h3><ol class="rules" id="rulesList"></ol></div>
   <div class="card" id="ytCard" style="display:none"><h3>🎬 Videos</h3><div id="ytBox" style="margin-top:10px"></div></div>
@@ -273,7 +279,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const MSG = {ROOM_FULL:'This room is full', LOW_BALANCE:'Not enough coins', ALREADY_JOINED:'You have already joined this match', MATCH_BANNED:'You are not allowed to join this match',
   AUTH_ERROR:'Your session expired. Please sign in again', INVALID:'Invalid data', DUPLICATE_UTR:'This Reference ID was already used',
   MIN_LIMIT_ERROR:'Minimum withdrawal is 100 coins', MIN_DEPOSIT:'Minimum payment is 25 NPR', INSUFFICIENT_BALANCE:'Insufficient balance', ERROR:'Server error', TEAM_REQUIRED:'Enter the Name + UID of your 3 teammates', UID_USED:'This Free Fire UID is already registered in this match',
-  BAD_LOGIN:'Wrong email or password. If you have never set a password, continue with Google first and set one in Account.', LOCKED:'Too many wrong attempts. Try again after 15 minutes, or continue with Google.', WEAK_PASSWORD:'Password must be 8 to 64 characters and contain at least one letter and one number.', BAD_OLD:'Your current password is wrong.',
+  BAD_LOGIN:'Wrong email or password.', LOCKED:'Too many wrong attempts. Try again after 15 minutes.', WEAK_PASSWORD:'Password must be 8 to 64 characters and contain at least one letter and one number.', BAD_OLD:'Your current password is wrong.',
   PROFILE_REQUIRED:'Please complete your Game Profile (IGN + UID) first.', UID_MISMATCH:'The UID must be the UID saved in your Game Profile.', UID_TAKEN:'This UID is already used by another account.', PROFILE_WAIT:'You can change your IGN/UID only once every 3 days.', BAD_UID:'UID must be numbers only (6 to 15 digits).', BAD_IGN:'Enter your in-game name (at least 2 characters).'};
 const MODES = {Solo:{t:'Solo', s:'Full Map'}, Duo:{t:'Duo', s:'Full Map'}, Squad:{t:'Squad', s:'Full Map'}, CS:{t:'Clash Squad', s:'2 teams per room'}};
 const IMG = {Solo:'solo.jpg', Duo:'duo.jpg', Squad:'squad.jpg', CS:'cs.jpg'};
@@ -367,7 +373,7 @@ async function pwLoad() {
   try {
     const d = await api('pwStatus'); if (d.status !== 'SUCCESS') return;
     $('pwOldBox').style.display = d.viaPassword && d.hasPassword ? 'block' : 'none'; $('pwOld').required = d.viaPassword && d.hasPassword;
-    $('pwInfo').innerText = d.hasPassword ? 'You can log in with your email and this password, or with Google.' : 'Set a password so you can log in without Google every time.';
+    $('pwInfo').innerText = d.hasPassword ? 'Your password is asked every 14 days and when you use a new phone or browser.' : 'Set a password to keep your account safe.';
     $('pwBtn').innerText = d.hasPassword ? 'Change password' : 'Set password';
   } catch (e) {}
 }
@@ -1126,6 +1132,215 @@ b.or:before,b.or:after{content:none;display:none}
     try { window.show(target); } finally { fromPop = false; }
     cur = target;
   });
+})();
+</script>
+<style id="v9css">
+/* ===== V9: new login (Access my account / Create account). Added at the end; no old CSS or function was edited ===== */
+.gbtn.v9b2{background:#1c2438;color:#fff;border:1px solid var(--line)}
+.v9link{display:block;margin:16px auto 0;background:none;border:0;color:var(--g);font-weight:700;font-size:14px;cursor:pointer;padding:8px 12px}
+#v9Modal .modal-c h3{font-size:20px;color:#fff;margin:0 0 6px}
+#v9Modal .modal-c p{color:var(--mut);font-size:13px;line-height:1.55;margin:0 0 12px}
+#v9Modal .fc[readonly]{opacity:.8}
+#v9Modal .v9ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mut);line-height:1.5;margin:4px 0 4px}
+#v9Modal .v9ck input{margin-top:3px;flex:none}
+#v9Modal .v9ck a{color:var(--g)}
+.v9pane{display:none}
+</style>
+<div class="modal" id="v9Modal"><div class="modal-c">
+  <span class="x" onclick="closeModals()">&times;</span>
+  <div class="v9pane" id="v9PaneCreate">
+    <h3>Create your account</h3>
+    <p>Choose a password now. You will need it to verify it is really you (every 14 days and on a new phone or browser).</p>
+    <form id="v9CreateForm" autocomplete="off">
+      <div class="fg"><label>Google email</label><input id="v9CrMail" class="fc" readonly></div>
+      <div class="fg"><label>Create password</label><div class="pww"><input id="v9CrPw" class="fc" type="password" maxlength="64" autocomplete="new-password" required placeholder="8+ characters, letters and numbers"><button type="button" class="eye" onclick="tglPw('v9CrPw', this)">👁</button></div></div>
+      <div class="fg"><label>Type the password again</label><div class="pww"><input id="v9CrPw2" class="fc" type="password" maxlength="64" autocomplete="new-password" required><button type="button" class="eye" onclick="tglPw('v9CrPw2', this)">👁</button></div></div>
+      <label class="v9ck"><input type="checkbox" id="v9Cr18"> <span>I am 18 years or older and I accept the <a href="terms.html" target="_blank">Terms</a>, <a href="terms.html#refund" target="_blank">Refund Policy</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>
+      <button class="gbtn" id="v9CrBtn" type="submit">Create account</button>
+    </form>
+  </div>
+  <div class="v9pane" id="v9PanePw">
+    <h3>Verify it is you</h3>
+    <p>For your safety, please type your password. We ask for it every 14 days and when you use a new phone or browser.</p>
+    <form id="v9PwForm">
+      <div class="fg"><label>Email</label><input id="v9PwMail" class="fc" readonly></div>
+      <div class="fg"><label>Password</label><div class="pww"><input id="v9PwIn" class="fc" type="password" maxlength="100" autocomplete="current-password" required placeholder="Your site password"><button type="button" class="eye" onclick="tglPw('v9PwIn', this)">👁</button></div></div>
+      <button class="gbtn" id="v9PwBtn" type="submit">Login</button>
+    </form>
+    <button class="v9link" type="button" id="v9Forgot">Forgot password?</button>
+  </div>
+  <div class="v9pane" id="v9PaneSet">
+    <h3 id="v9SetTitle">Create your password</h3>
+    <p id="v9SetInfo"></p>
+    <form id="v9SetForm" autocomplete="off">
+      <div class="fg"><label>Email</label><input id="v9SetMail" class="fc" readonly></div>
+      <div class="fg"><label>New password</label><div class="pww"><input id="v9SetPw" class="fc" type="password" maxlength="64" autocomplete="new-password" required placeholder="8+ characters, letters and numbers"><button type="button" class="eye" onclick="tglPw('v9SetPw', this)">👁</button></div></div>
+      <div class="fg"><label>Type the password again</label><div class="pww"><input id="v9SetPw2" class="fc" type="password" maxlength="64" autocomplete="new-password" required><button type="button" class="eye" onclick="tglPw('v9SetPw2', this)">👁</button></div></div>
+      <button class="gbtn" id="v9SetBtn" type="submit">Save password and login</button>
+    </form>
+  </div>
+</div></div>
+<script>
+/* ===== V9: LOGIN = "Access my account" + "Create account" =====
+   - Access my account: Google confirms which account this phone/browser uses. If you typed your password in the last 14 days on THIS
+     phone/browser, you go straight in. A new phone/browser, or more than 14 days, asks for the password.
+   - Create account: Google + a password together (password is now compulsory for every player).
+   - Old accounts without a password: after Google, they must create one before they can enter.
+   The server enforces this too (Code.gs V9), so an old page or a trick cannot skip the password. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KD = 'rrr_dev', G = {tok: '', email: '', name: '', mode: 'access'};
+  try { Object.assign(MSG, {
+    BAD_LOGIN: 'Wrong email or password.',
+    LOCKED: 'Too many wrong attempts. Try again after 15 minutes.',
+    NEED_PASSWORD: 'Please log in again with your password.',
+    NO_ACCOUNT: 'No account was found for this Google email.',
+    EXISTS: 'This email already has an account. Tap "Access my account".',
+    NEED_18: 'Please confirm that you are 18 or older and accept the Terms.'
+  }); } catch (e) {}
+
+  /* ----- trusted-device proof: a password login token kept per email on THIS phone/browser ----- */
+  function b64d(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return atob(t); }
+  function parseTok(t) {
+    try { var p = String(t).split('.'); if (p.length !== 3 || p[0] !== 'rrr1') return null; var f = b64d(p[1]).split('|'); if (f.length !== 3) return null; return {email: f[0].toLowerCase(), exp: Number(f[1])}; } catch (e) { return null; }
+  }
+  function devMap() { try { var m = JSON.parse(localStorage.getItem(KD) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; } catch (e) { return {}; } }
+  function saveDev(t) {
+    var i = parseTok(t); if (!i || !(i.exp > Date.now())) return;
+    try {
+      var m = devMap(), old = m[i.email] ? parseTok(m[i.email]) : null;
+      if (!old || old.exp <= i.exp) m[i.email] = t;
+      var keys = Object.keys(m).filter(function (e) { var x = parseTok(m[e]); return x && x.exp > Date.now(); })
+        .sort(function (a, b) { return parseTok(m[b]).exp - parseTok(m[a]).exp; }).slice(0, 5), n = {};
+      keys.forEach(function (e) { n[e] = m[e]; });
+      localStorage.setItem(KD, JSON.stringify(n));
+    } catch (e) {}
+  }
+  function devList() { var m = devMap(); return Object.keys(m).map(function (e) { return m[e]; }).filter(function (t) { var x = parseTok(t); return x && x.exp > Date.now(); }).slice(0, 5); }
+  function lastMail() { try { return localStorage.getItem('rrr_lastmail') || ''; } catch (e) { return ''; } }
+  function mask(e) { var p = String(e).split('@'); return p.length === 2 ? p[0].slice(0, 2) + '***@' + p[1] : e; }
+  function showLast() { var lm = lastMail(), el = $('v9Last'); if (!el) return; if (lm) { el.style.display = 'block'; el.textContent = 'Last used on this device: ' + mask(lm); } else el.style.display = 'none'; }
+
+  /* ----- server call with an explicit token (does not touch the global login) ----- */
+  function call(tok, action, data) {
+    return fetch(WEB_APP_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action: action, token: tok}, data || {}))}).then(function (r) { return r.json(); });
+  }
+  function googleToken(hint, prompt) {   // must be called straight from a tap, or the browser blocks the Google window
+    return new Promise(function (res) {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) { alert('❌ Google script failed to load. Please refresh the page.'); return res(null); }
+      var cfg = {client_id: CLIENT_ID, scope: 'openid email profile',
+        callback: function (r) { res(r && r.access_token ? r.access_token : null); },
+        error_callback: function (e) { if (e && e.type === 'popup_failed_to_open') alert('⚠️ Please allow pop-ups for this site, then try again.'); res(null); }};
+      if (hint) cfg.hint = hint;
+      if (prompt) cfg.prompt = prompt;
+      try { google.accounts.oauth2.initTokenClient(cfg).requestAccessToken(); } catch (e) { alert('❌ Could not open Google. Please refresh and try again.'); res(null); }
+    });
+  }
+  function pane(id) {
+    ['v9PaneCreate', 'v9PanePw', 'v9PaneSet'].forEach(function (p) { $(p).style.display = p === id ? 'block' : 'none'; });
+    $('v9Modal').style.display = 'flex';
+  }
+  function clearInputs() { ['v9CrPw', 'v9CrPw2', 'v9PwIn', 'v9SetPw', 'v9SetPw2'].forEach(function (i) { if ($(i)) $(i).value = ''; }); if ($('v9Cr18')) $('v9Cr18').checked = false; }
+  function done(tok, name, email) {
+    token = tok; userName = name || ''; userEmail = email;
+    try { sessionStorage.clear(); localStorage.setItem('rrr_tok', tok); localStorage.setItem('rrr_nm', userName); localStorage.setItem('rrr_em', userEmail); localStorage.setItem('rrr_lastmail', userEmail); } catch (e) {}
+    saveDev(tok); clearInputs(); G = {tok: '', email: '', name: '', mode: 'access'}; closeModals(); showLast(); enter();
+  }
+  function banned(reason) { try { $('banReason').innerText = reason ? 'Reason: ' + reason : ''; $('banScreen').style.display = 'flex'; } catch (e) {} }
+  function openPw() { $('v9PwMail').value = G.email; $('v9PwIn').value = ''; pane('v9PanePw'); setTimeout(function () { try { $('v9PwIn').focus(); } catch (e) {} }, 80); }
+  function openSet(mode) {
+    $('v9SetMail').value = G.email; $('v9SetPw').value = ''; $('v9SetPw2').value = '';
+    if (mode === 'reset') { $('v9SetTitle').textContent = 'Set a new password'; $('v9SetInfo').textContent = 'Your Google account proves it is you. Choose a new password. All your other phones will be logged out.'; }
+    else { $('v9SetTitle').textContent = 'Create your password'; $('v9SetInfo').textContent = 'A password is now needed for every account. Create yours once to continue. It keeps your coins safe.'; }
+    pane('v9PaneSet');
+  }
+  function openCreate() { $('v9CrMail').value = G.email; $('v9CrPw').value = ''; $('v9CrPw2').value = ''; $('v9Cr18').checked = false; pane('v9PaneCreate'); }
+
+  function handle(r) {
+    if (!r || !r.status) return alert('❌ Could not connect to the server. Check your internet and try again.');
+    if (r.name) G.name = r.name;
+    if (G.mode === 'create' && r.status !== 'NO_ACCOUNT' && r.status !== 'Banned' && r.status !== 'RATE_LIMIT' && r.status !== 'ERROR') alert('ℹ️ ' + G.email + ' already has an account, so we are logging you in.');
+    if (r.status === 'SUCCESS' && r.token) return done(r.token, G.name, G.email);
+    if (r.status === 'NEED_PASSWORD') return openPw();
+    if (r.status === 'SET_PASSWORD') return openSet('set');
+    if (r.status === 'NO_ACCOUNT') { if (G.mode === 'create') return openCreate(); return alert('ℹ️ No account was found for ' + G.email + '. Tap "Create account" to make one.'); }
+    if (r.status === 'Banned') return banned(r.reason);
+    if (r.status === 'RATE_LIMIT') return alert('⚠️ Too many tries. Please wait one minute and try again.');
+    alert('❌ ' + (MSG[r.status] || 'Login failed. Please try again.') + (r.status === 'ERROR' && r.msg ? '\n\n(' + r.msg + ')' : ''));
+  }
+  function start(btn, mode, other) {
+    var hint = (mode === 'access' && !other) ? lastMail() : '', prompt = (mode === 'create' || other) ? 'select_account' : '';
+    var pr = googleToken(hint, prompt);   // first thing, straight from the tap
+    if (btn) btn.disabled = true;
+    return pr.then(function (tok) {
+      if (!tok) return;
+      return fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers: {Authorization: 'Bearer ' + tok}}).then(function (r) { return r.json(); }).then(function (ui) {
+        if (!ui || !ui.email) return alert('❌ Could not read your Google account. Please try again.');
+        G = {tok: tok, email: String(ui.email).toLowerCase(), name: ui.name || '', mode: mode};
+        return call(tok, 'googleAccess', {dev: devList()}).then(handle);
+      });
+    }).catch(function () { alert('❌ Could not connect. Check your internet and try again.'); }).then(function () { if (btn) btn.disabled = false; });
+  }
+  window.v9Access = function (btn, other) { return start(btn, 'access', !!other); };
+  window.v9Create = function (btn) { return start(btn, 'create', false); };
+  window.v9TglOther = function () {
+    var o = $('v9Other'), open = o.style.display === 'none'; o.style.display = open ? 'block' : 'none';
+    $('v9OtherBtn').textContent = open ? 'Use another account ▴' : 'Use another account ▾';
+  };
+
+  var okPw = function (p, e) { return p.length >= 8 && p.length <= 64 && /[A-Za-z]/.test(p) && /[0-9]/.test(p) && p.toLowerCase() !== String(e).toLowerCase(); };
+
+  $('v9PwForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    guarded($('v9PwBtn'), async function () {
+      var r = await (await fetch(WEB_APP_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action: 'pwLogin', email: G.email, password: $('v9PwIn').value})})).json();
+      if (r.status === 'SUCCESS') done(r.token, r.name || G.name, G.email);
+      else alert('❌ ' + (MSG[r.status] || 'Login failed. Please try again.'));
+    });
+  });
+  $('v9Forgot').addEventListener('click', function () { openSet('reset'); });
+  $('v9SetForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var p1 = $('v9SetPw').value, p2 = $('v9SetPw2').value;
+    if (p1 !== p2) return alert('❌ The two passwords are not the same.');
+    if (!okPw(p1, G.email)) return alert('❌ ' + MSG.WEAK_PASSWORD);
+    guarded($('v9SetBtn'), async function () {
+      var r = await call(G.tok, 'pwSet', {newPassword: p1});
+      if (r.status === 'SUCCESS' && r.token) return done(r.token, G.name, G.email);
+      if (r.status === 'Banned') return banned(r.reason);
+      alert('❌ ' + (MSG[r.status] || 'Could not save the password. Please try again.'));
+    });
+  });
+  $('v9CreateForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var p1 = $('v9CrPw').value, p2 = $('v9CrPw2').value;
+    if (p1 !== p2) return alert('❌ The two passwords are not the same.');
+    if (!okPw(p1, G.email)) return alert('❌ ' + MSG.WEAK_PASSWORD);
+    if (!$('v9Cr18').checked) return alert('❌ ' + MSG.NEED_18);
+    guarded($('v9CrBtn'), async function () {
+      var r = await call(G.tok, 'createAccount', {newPassword: p1, age18: true, name: G.name});
+      if (r.status === 'SUCCESS' && r.token) return done(r.token, r.name || G.name, G.email);
+      if (r.status === 'EXISTS') { alert('ℹ️ ' + MSG.EXISTS); return closeModals(); }
+      if (r.status === 'Banned') return banned(r.reason);
+      alert('❌ ' + (MSG[r.status] || 'Could not create the account. Please try again.'));
+    });
+  });
+
+  /* ----- keep the old pieces working with the new rules ----- */
+  var _enter = window.enter;
+  if (typeof _enter === 'function') window.enter = function () { try { if (token && String(token).indexOf('rrr1.') === 0) saveDev(token); } catch (e) {} return _enter.apply(this, arguments); };
+  var _api = window.api;
+  if (typeof _api === 'function') window.api = async function (action, data) {
+    var r = await _api(action, data);
+    try {
+      if (r && r.status === 'NEED_PASSWORD') logout('For your safety, please log in again with your password.');
+      if (r && r.status === 'SUCCESS' && action === 'pwSet' && r.token) saveDev(r.token);   // password changed in Account: this phone stays trusted
+    } catch (e) {}
+    return r;
+  };
+  try { if (token && String(token).indexOf('rrr1.') === 0) saveDev(token); } catch (e) {}
+  showLast();
 })();
 </script>
 </body></html>

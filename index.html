@@ -404,7 +404,7 @@ function renderConn() {
 async function loadConfig() {
   try {
     const c = await (await fetch(WEB_APP_URL + '?action=getConfig')).json();
-    MATCHES = c.matches.map((m, i) => ({...m, id: 'm' + i})); REWARDS = c.rewards;
+    window.RULE9 = {close: c.joinClose, hide: c.hideAfter}; MATCHES = c.matches.map((m, i) => ({...m, id: 'm' + i})); REWARDS = c.rewards;   /* V9: closing rules come from the server */
     renderHome(); loadSlots();
   } catch (e) { $('homeList').innerHTML = '<p class="empty">Could not load matches. Please refresh.</p>'; }
 }
@@ -415,11 +415,12 @@ function modeCard(k, flat) {
     <div><h3>${MODES[k].t.toUpperCase()}</h3><small>${MODES[k].s}</small><p>${c} Match${c === 1 ? '' : 'es'} Found</p></div>${flat ? '' : '<span class="go">›</span>'}</div>`;
 }
 function rows(list) {
+  list = list.filter(m => regPhase(m.time) !== 'gone');   // V9: finished matches (30 min after the start) disappear
   if (!list.length) return '<p class="empty">No matches right now.</p>';
   return list.map(m => {
-    const n = COUNTS[m.name] || 0, full = n >= m.max, md = MODES[key(m)];
+    const n = COUNTS[m.name] || 0, shut = regPhase(m.time) !== 'open', full = n >= m.max || shut, md = MODES[key(m)];   // V9: registration closed = same look as FULL
     return `<div class="rc ${full ? 'full' : ''}" ${full ? '' : `onclick="openMatch('${m.id}')"`}>
-      <div class="rt"><span class="chip">ENTRY ${m.fee} COINS</span><span class="st ${full ? 'f' : 'o'}">${full ? 'FULL' : 'OPEN'}</span></div>
+      <div class="rt"><span class="chip">ENTRY ${m.fee} COINS</span><span class="st ${full ? 'f' : 'o'}">${shut ? 'CLOSED' : full ? 'FULL' : 'OPEN'}</span></div>
       <div class="rm"><div><h4>${esc(m.name)}</h4><small>${md.t} • ${m.time ? 'Starts ' + esc(m.time) + (/npt|nepal/i.test(m.time) ? '' : ' NPT') : 'Time soon'}<span class="cd" data-t="${esc(m.time || '')}"></span></small></div>
         <div class="pz"><b>${esc(m.prize)} Coins</b><small>${n}/${m.max} ${m.type === 'CS' ? 'teams' : 'joined'}</small></div></div>
       <div class="rb"><div class="pbar"><i style="width:${Math.min(100, n / m.max * 100)}%"></i></div><span>›</span></div></div>`;
@@ -905,7 +906,9 @@ function cdText(t) {   // V9: the match time is NEPAL time (UTC+5:45) for everyb
   if ((dm = /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(t))) { y = +dm[1]; mo = +dm[2]; dd = +dm[3]; }
   else if ((dm = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(t))) { dd = +dm[1]; mo = +dm[2]; y = +dm[3]; }
   else { const np = new Date(Date.now() + NP); y = np.getUTCFullYear(); mo = np.getUTCMonth() + 1; dd = np.getUTCDate(); }   // no date written = today (Nepal)
-  const d = Math.round((Date.UTC(y, mo - 1, dd, h, +m[2], 0) - NP - Date.now()) / 1000);
+  const dated = !!dm, d = Math.round((Date.UTC(y, mo - 1, dd, h, +m[2], 0) - NP - Date.now()) / 1000);
+  const R = window.RULE9 || {}, close = (R.close == null ? 2 : R.close) * 60;
+  if (dated && d > 0 && d <= close) return '🔒 Registration closed • starts in ' + Math.floor(d / 60) + 'm ' + (d % 60) + 's';   // V9
   if (d > 0) { const dy = Math.floor(d / 86400), hh = Math.floor(d % 86400 / 3600), mm = Math.floor(d % 3600 / 60), ss = d % 60; return '⏳ ' + (dy ? dy + 'd ' : '') + (dy || hh ? hh + 'h ' : '') + mm + 'm' + (dy || hh ? '' : ' ' + ss + 's') + ' left'; }
   return d > -1800 ? '🔴 Started' : '';
 }
@@ -1346,6 +1349,39 @@ b.or:before,b.or:after{content:none;display:none}
   };
   try { if (token && String(token).indexOf('rrr1.') === 0) saveDev(token); } catch (e) {}
   showLast();
+})();
+</script>
+
+<script>
+/* ===== V9: registration phases for matches that have a date (open / locked 2 min before / live / gone 30 min after) ===== */
+(function () {
+  'use strict';
+  window.regPhase = function (t) {
+    t = String(t || '');
+    const tm = /(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/.exec(t); if (!tm) return 'open';
+    let y, mo, dd, dm;
+    if ((dm = /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(t))) { y = +dm[1]; mo = +dm[2]; dd = +dm[3]; }
+    else if ((dm = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(t))) { dd = +dm[1]; mo = +dm[2]; y = +dm[3]; }
+    else return 'open';   // no date written: old behaviour (admin types Closed)
+    let h = +tm[1]; const ap = (tm[3] || '').toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0;
+    const R = window.RULE9 || {}, close = (R.close == null ? 2 : R.close) * 60, hide = (R.hide == null ? 30 : R.hide) * 60;
+    const d = Math.round((Date.UTC(y, mo - 1, dd, h, +tm[2], 0) - 345 * 60000 - Date.now()) / 1000);
+    if (d > close) return 'open'; if (d > 0) return 'locked'; return d > -hide ? 'live' : 'gone';
+  };
+  try { Object.assign(MSG, {REG_CLOSED: 'Registration is closed. This match starts in less than 2 minutes or has started.'}); } catch (e) {}
+  const _open = window.openMatch;
+  window.openMatch = function (id) {
+    const m = (window.MATCHES || MATCHES || []).find(x => x.id === id);
+    if (m && regPhase(m.time) !== 'open') { alert('🔒 ' + MSG.REG_CLOSED); try { renderHome(); } catch (e) {} return; }
+    return _open.apply(this, arguments);
+  };
+  let sig = '';   // when a match changes phase, redraw the lists (no refresh needed)
+  setInterval(function () {
+    try {
+      const s = (MATCHES || []).map(m => regPhase(m.time)).join(',');
+      if (s !== sig) { const first = sig === ''; sig = s; if (!first) { renderHome(); if ($('vMatches').classList.contains('on')) renderMode(); } }
+    } catch (e) {}
+  }, 3000);
 })();
 </script>
 </body></html>

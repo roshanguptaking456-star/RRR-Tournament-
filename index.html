@@ -1115,6 +1115,10 @@ b.or:before,b.or:after{content:none;display:none}
   var mo = new MutationObserver(sync), opt = {attributes: true, attributeFilter: ['style']};
   ['rrrDlg', 'profGate'].forEach(function (id) { var el = document.getElementById(id); if (el) mo.observe(el, opt); });
   document.querySelectorAll('.modal').forEach(function (el) { mo.observe(el, opt); });
+  /* V10: pop-ups made AFTER this script (login pop-up #v9Modal, game pop-ups) are watched too, so Back closes them */
+  function watchAll10() { document.querySelectorAll('.modal').forEach(function (el) { mo.observe(el, opt); }); }
+  document.addEventListener('DOMContentLoaded', watchAll10); window.addEventListener('load', watchAll10);
+  new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && (n.classList.contains('modal') || (n.querySelector && n.querySelector('.modal')))) { watchAll10(); return; } } }).observe(document.documentElement, {childList: true, subtree: true});
   window.addEventListener('popstate', function (e) {
     if (silent) { silent = false; return; }
     if (e.state && e.state.ov) return;
@@ -1382,6 +1386,59 @@ b.or:before,b.or:after{content:none;display:none}
       if (s !== sig) { const first = sig === ''; sig = s; if (!first) { renderHome(); if ($('vMatches').classList.contains('on')) renderMode(); } }
     } catch (e) {}
   }, 3000);
+})();
+</script>
+<style id="v10css">
+/* ===== V10: while a mini-game is open, the bottom tab bar is hidden (it cannot be tapped by mistake) ===== */
+body:has(#vGamePlay.on) .tabbar{display:none}
+</style>
+<script>
+/* ===== V10 (bug fixes). Added at the end; no old function was edited ===== */
+(function () {
+  'use strict';
+  /* 1) A live (paid) mini-game cannot be left by any other route; a free game is stopped properly before the view changes */
+  var prev = window.show, busy = false;
+  if (typeof prev === 'function') {
+    var inPlay = function () { var v = document.getElementById('vGamePlay'); return !!(v && v.classList.contains('on')); };
+    var live = function () { var b = document.getElementById('gpBack'); return inPlay() && !!b && b.style.display === 'none'; };
+    window.show = function (id) {
+      if (!busy && inPlay() && id !== 'vGamePlay') {
+        if (live()) return;   // live match: stay in the game
+        if (id !== 'vGames' && id !== 'vGameList') {   // free play: stop the game loop first
+          busy = true; try { if (window.RRRG && RRRG.leave) RRRG.leave(); } catch (e) {} finally { busy = false; }
+        }
+      }
+      return prev.apply(this, arguments);
+    };
+  }
+  /* 2) messages */
+  try { Object.assign(MSG, {
+    BAD_ESEWA: 'Enter your eSewa ID correctly: a 10-digit mobile number starting with 97 or 98, or your eSewa e-mail.',
+    TEAM_DUO: 'Enter the Name + UID of your 1 teammate (UID = numbers only).',
+    TEAM_SQUAD: 'Enter the Name + UID of your 3 teammates (UID = numbers only).'
+  }); } catch (e) {}
+  /* 3) Duo / Squad / CS: the label tells the truth */
+  var _om = window.openMatch;
+  if (typeof _om === 'function') window.openMatch = function (id) {
+    var r = _om.apply(this, arguments);
+    try {
+      var lb = document.querySelector('#teamBox label'), pt = document.getElementById('pTeam');
+      if (lb && cur) {
+        if (cur.mode === 'Duo') { lb.textContent = "Teammate's Name + UID (Duo: 1 player)"; if (pt) pt.placeholder = 'Player2 (UID: 1234567890)'; }
+        else if (cur.type === 'CS') { lb.textContent = "Teammates' Name + UID (Clash Squad: 3 players)"; }
+        else if (cur.mode === 'Squad') { lb.textContent = "Teammates' Name + UID (Squad: 3 players)"; }
+      }
+    } catch (e) {}
+    return r;
+  };
+  /* 4) withdrawal: eSewa ID is checked before sending */
+  var _sw = window.submitWithdrawal;
+  if (typeof _sw === 'function') window.submitWithdrawal = function (e) {
+    var el = document.getElementById('wId'), v = el ? String(el.value || '').replace(/\s+/g, '') : '';
+    if (!(/^9[78][0-9]{8}$/.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) { try { e.preventDefault(); } catch (x) {} alert('❌ ' + MSG.BAD_ESEWA); return; }
+    if (el) el.value = v;
+    return _sw.apply(this, arguments);
+  };
 })();
 </script>
 </body></html>

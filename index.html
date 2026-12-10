@@ -1431,6 +1431,17 @@ body:has(#vGamePlay.on) .tabbar{display:none}
     } catch (e) {}
     return r;
   };
+  /* 5) screenshot that is standing up (portrait): the old code sent only a small proof copy, so the text was tiny. Now the OCR gets the whole picture bigger and sharper. */
+  var _sc = window.shotCrops;
+  if (typeof _sc === 'function') window.shotCrops = function (img) {
+    if (!(img && img.width < img.height)) return _sc.apply(this, arguments);
+    var k = Math.min(1, 1800 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    var q = 0.88, u = c.toDataURL('image/jpeg', q).split(',')[1];
+    while (u.length > 2300000 && q > 0.4) { q -= 0.15; u = c.toDataURL('image/jpeg', q).split(',')[1]; }   // the server accepts up to ~2.6 MB of text per picture
+    return {crop1: u};
+  };
   /* 4) withdrawal: eSewa ID is checked before sending */
   var _sw = window.submitWithdrawal;
   if (typeof _sw === 'function') window.submitWithdrawal = function (e) {

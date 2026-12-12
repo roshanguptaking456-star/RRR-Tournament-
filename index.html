@@ -182,13 +182,13 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:14px 0}footer a
     <input type="file" id="wShot" accept="image/*" style="display:none" onchange="walletShot(this)"><p class="lgnote" id="wShotMsg" style="margin:8px 0 0"></p>
     <a class="gbtn" data-support="Hi TournamentsNP support, I need help." style="margin-top:12px;text-decoration:none">💬 Contact support</a></div>
   <div class="card"><h3>Add Coins</h3>
-    <p style="margin-bottom:10px">Tap the Add Coins button below to see the e-Sewa QR and pay (minimum 25 NPR), then enter the Reference ID. Coins are added to your wallet within 6-8 hours.</p>
+    <p style="margin-bottom:10px">Tap the Add Coins button below to see the e-Sewa QR and pay (minimum 25 NPR), then enter your e-Sewa ID (the number or e-mail you paid from). Coins are added to your wallet within 6-8 hours.</p>
     <button class="gbtn" type="button" id="qrBtn" onclick="toggleQR()" style="margin:0 0 12px">Add Coins</button>
     <div id="payBox" style="display:none"><div id="qrBox" style="text-align:center;margin:0 0 14px"><img id="qrImg" alt="e-Sewa QR" style="max-width:220px;border-radius:10px"><p style="font-size:13px;margin-top:8px">Scan this QR in your e-Sewa app and send the amount.</p></div>
     <form onsubmit="submitPayment(event)">
-      <div class="fg"><label>e-Sewa Reference ID</label><input id="payUTR" class="fc" required maxlength="40"></div>
+      <div class="fg"><label>Your e-Sewa ID <small style="color:var(--mut)">(the number or e-mail you paid from)</small></label><input id="payUTR" class="fc" required maxlength="40" autocomplete="off" placeholder="98XXXXXXXX or e-mail"></div>
       <div class="fg"><label>Amount Paid (NPR, minimum 25)</label><input id="payAmt" type="number" min="25" class="fc" required></div>
-      <div class="fg"><label>Your IGN</label><input id="payIGN" class="fc" required maxlength="40"></div>
+      <div class="fg"><label>Your IGN <small style="color:var(--mut)">(optional)</small></label><input id="payIGN" class="fc" maxlength="40"></div>
       <button class="gbtn" type="submit">Submit Payment</button></form></div></div>
   <div class="card"><h3>Withdraw</h3><p>Withdrawals are sent to your e-Sewa within 6-8 hours.</p>
     <form onsubmit="submitWithdrawal(event)">
@@ -563,7 +563,7 @@ function renderHist() {
   const item = (t, right, sub) => `<div class="n"><div class="hr1"><b>${esc(t)}</b>${right}</div><small>${esc(sub)}</small></div>`;
   let h = '';
   if (hTab === 'm') h = HIST.matches.map(x => item(x.name, `<span class="st ${stCls(x.result)}">${esc(x.result)}</span>`, x.when)).join('');
-  else if (hTab === 'p') h = HIST.payments.map(x => item(x.amount + ' NPR', `<span class="st ${stCls(x.status)}">${esc(x.status)}</span>`, x.when + ' • Ref ' + x.ref)).join('');
+  else if (hTab === 'p') h = HIST.payments.map(x => item(x.amount + ' NPR', `<span class="st ${stCls(x.status)}">${esc(x.status)}</span>`, x.when + ' • ID ' + x.ref)).join('');
   else h = HIST.withdrawals.map(x => item(x.coins + ' Coins', `<span class="st ${stCls(x.status)}">${esc(x.status)}</span>`, x.when)).join('');
   $('histBox').innerHTML = h ? '<div class="card">' + h + '</div>' : '<p class="empty">Nothing here yet.</p>';
 }
@@ -1449,6 +1449,190 @@ body:has(#vGamePlay.on) .tabbar{display:none}
     if (!(/^9[78][0-9]{8}$/.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) { try { e.preventDefault(); } catch (x) {} alert('❌ ' + MSG.BAD_ESEWA); return; }
     if (el) el.value = v;
     return _sw.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+/* ===== V11: add-coins form (e-Sewa ID), screenshot crop, reading animation, pick the picture only once. No old function was edited. ===== */
+(function () {
+  'use strict';
+  var $$ = function (id) { return document.getElementById(id); };
+  try { Object.assign(MSG, {
+    BAD_ESEWA: 'Enter your eSewa ID correctly: a 10-digit mobile number starting with 97 or 98, or your eSewa e-mail.',
+    CANCELLED: 'Cancelled. Choose your screenshot again when you are ready.',
+    DUPLICATE_PAY: 'You already sent this payment request a moment ago. Please wait for approval (6-8 hours).',
+    ESEWA_BANNED: 'This e-Sewa ID is banned, so payments and withdrawals with it are blocked. Please contact support.'
+  }); } catch (e) {}
+
+  /* 1) Add Coins: the e-Sewa ID of the sender is checked before sending (the server checks it again) */
+  var _sp = window.submitPayment;
+  if (typeof _sp === 'function') window.submitPayment = function (e) {
+    var el = $$('payUTR'), v = el ? String(el.value || '').replace(/\s+/g, '') : '';
+    if (!(/^9[78][0-9]{8}$/.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) { try { e.preventDefault(); } catch (x) {} alert('❌ ' + MSG.BAD_ESEWA); return; }
+    if (el) el.value = v;
+    return _sp.apply(this, arguments);
+  };
+
+  /* 2) crop + reading animation */
+  var css = '.v10ov{position:fixed;inset:0;z-index:100000;background:rgba(5,8,15,.97);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}'
+    + '.v10box{background:var(--card,#131a29);border:1px solid var(--line,#222c42);border-radius:18px;width:100%;max-width:520px;padding:16px;color:#fff}'
+    + '.v10box h3{margin:0 0 6px;font-size:18px}.v10hint{color:var(--mut,#9aa6bd);font-size:13px;margin:0 0 10px}.v10small{color:var(--mut,#9aa6bd);font-size:12px;margin:8px 0 0;text-align:center}'
+    + '.v10stage{position:relative;display:block;width:fit-content;max-width:100%;margin:8px auto;line-height:0;overflow:hidden;border-radius:10px;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}'
+    + '.v10stage img{display:block;max-width:100%;max-height:50vh;width:auto;height:auto;pointer-events:none}'
+    + '.v10sel{position:absolute;border:2px solid #ffb400;box-shadow:0 0 0 9999px rgba(0,0,0,.6);cursor:move;touch-action:none}'
+    + '.v10h{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;touch-action:none}.v10h:after{content:"";position:absolute;left:9px;top:9px;width:12px;height:12px;background:#ffb400;border-radius:3px}'
+    + '.v10h-nw{left:0;top:0;cursor:nwse-resize}.v10h-n{left:50%;top:0;cursor:ns-resize}.v10h-ne{left:100%;top:0;cursor:nesw-resize}.v10h-e{left:100%;top:50%;cursor:ew-resize}'
+    + '.v10h-se{left:100%;top:100%;cursor:nwse-resize}.v10h-s{left:50%;top:100%;cursor:ns-resize}.v10h-sw{left:0;top:100%;cursor:nesw-resize}.v10h-w{left:0;top:50%;cursor:ew-resize}'
+    + '.v10row{display:flex;gap:10px;margin-top:10px}.v10row button{flex:1;margin:0;padding:11px;border-radius:12px;border:1px solid var(--line,#222c42);background:#1c2438;color:#fff;font-weight:700;font-size:14px;cursor:pointer}'
+    + '.v10rd{position:relative;display:block;width:fit-content;max-width:100%;margin:12px auto;line-height:0;overflow:hidden;border-radius:10px;background:#000}.v10rd canvas{display:block;max-width:100%;max-height:34vh;width:auto;height:auto}'
+    + '.v10scan{position:absolute;left:0;right:0;top:-40%;height:40%;background:linear-gradient(to bottom,rgba(255,180,0,0),rgba(255,180,0,.28) 80%,rgba(255,180,0,.95));animation:v10scan 1.5s ease-in-out infinite alternate}'
+    + '@keyframes v10scan{from{top:-40%}to{top:100%}}@keyframes v10spin{to{transform:rotate(360deg)}}'
+    + '.v10step{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:15px;margin:6px 0 10px;text-align:center}.v10step b{width:18px;height:18px;border:3px solid #333b52;border-top-color:#ffb400;border-radius:50%;animation:v10spin .8s linear infinite;flex:none}'
+    + '.v10bar{height:8px;border-radius:6px;background:#1c2438;overflow:hidden}.v10bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb400,#ff8a00);transition:width .5s ease}'
+    + '@media (prefers-reduced-motion:reduce){.v10scan,.v10step b{animation:none}}';
+  var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  /* pure maths: f = {x,y,w,h} as fractions (0..1) of the picture; handle = 'move' or n/s/e/w/ne/nw/se/sw; dw/dh = shown size in pixels */
+  function moveRect(f, handle, dx, dy, dw, dh) {
+    var n = {x: f.x, y: f.y, w: f.w, h: f.h}, minW = Math.min(1, 40 / dw), minH = Math.min(1, 40 / dh), fx = dx / dw, fy = dy / dh;
+    if (handle === 'move') { n.x = clamp(f.x + fx, 0, 1 - f.w); n.y = clamp(f.y + fy, 0, 1 - f.h); return n; }
+    if (handle.indexOf('w') > -1) { var nx = clamp(f.x + fx, 0, f.x + f.w - minW); n.w = f.w + (f.x - nx); n.x = nx; }
+    if (handle.indexOf('e') > -1) n.w = clamp(f.w + fx, minW, 1 - f.x);
+    if (handle.indexOf('n') > -1) { var ny = clamp(f.y + fy, 0, f.y + f.h - minH); n.h = f.h + (f.y - ny); n.y = ny; }
+    if (handle.indexOf('s') > -1) n.h = clamp(f.h + fy, minH, 1 - f.y);
+    return n;
+  }
+  /* pure maths: the cut-out area in real pixels and the size of the picture that is sent (small crops are enlarged so the text is easier to read) */
+  function cropPlan(NW, NH, r) {
+    var sw = clamp(Math.round(r.w), Math.min(10, NW), NW), sh = clamp(Math.round(r.h), Math.min(10, NH), NH), sx = clamp(Math.round(r.x), 0, NW - sw), sy = clamp(Math.round(r.y), 0, NH - sh);
+    var k = sw < 1000 ? Math.min(3, 1000 / sw) : 1, long = Math.max(sw, sh) * k; if (long > 1800) k *= 1800 / long;
+    return {sx: sx, sy: sy, sw: sw, sh: sh, w: Math.max(1, Math.round(sw * k)), h: Math.max(1, Math.round(sh * k))};
+  }
+  window.V10CROP = {moveRect: moveRect, cropPlan: cropPlan};
+
+  var sess = null, swallow = false;
+  function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  function session(img) {
+    var NW = img.naturalWidth || img.width, NH = img.naturalHeight || img.height, f = {x: 0, y: 0, w: 1, h: 1}, dw = 1, dh = 1, drag = null, done = null, tick = 0, closed = false;
+    var s = {mine: false, stage: 'crop', root: mk('div', 'v10ov')}, box = mk('div', 'v10box'); s.root.appendChild(box);
+    box.innerHTML = '<h3>✂️ Crop your screenshot</h3><p class="v10hint">Drag the gold box so it covers only your <b>name and UID</b>. Drag the corners or edges to resize. Cropping is optional.</p>';
+    var stage = mk('div', 'v10stage'), im = mk('img'), sel = mk('div', 'v10sel');
+    im.alt = ''; im.draggable = false; im.src = img.src;
+    ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) { var d = mk('i', 'v10h v10h-' + h); d.setAttribute('data-h', h); sel.appendChild(d); });
+    stage.appendChild(im); stage.appendChild(sel); box.appendChild(stage);
+    var primary = mk('button', 'gbtn', '🔍 Read screenshot'); primary.type = 'button'; primary.style.marginTop = '4px';
+    var row = mk('div', 'v10row'), bReset = mk('button', '', '↺ Reset'), bCancel = mk('button', '', 'Cancel'); bReset.type = bCancel.type = 'button';
+    row.appendChild(bReset); row.appendChild(bCancel); box.appendChild(primary); box.appendChild(row);
+    function changed() { return f.x > 0.01 || f.y > 0.01 || f.w < 0.98 || f.h < 0.98; }
+    function paint() {
+      dw = im.clientWidth || 1; dh = im.clientHeight || 1;
+      sel.style.left = (f.x * dw) + 'px'; sel.style.top = (f.y * dh) + 'px'; sel.style.width = (f.w * dw) + 'px'; sel.style.height = (f.h * dh) + 'px';
+      primary.textContent = changed() ? '✂️ Crop and read' : '🔍 Read screenshot';
+    }
+    im.onload = paint; window.addEventListener('resize', paint);
+    sel.addEventListener('pointerdown', function (e) {
+      var t = e.target, h = (t && t.getAttribute && t.getAttribute('data-h')) || 'move';
+      drag = {h: h, sx: e.clientX, sy: e.clientY, f: {x: f.x, y: f.y, w: f.w, h: f.h}};
+      try { sel.setPointerCapture(e.pointerId); } catch (x) {}
+      if (e.preventDefault) e.preventDefault();
+    });
+    sel.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      f = moveRect(drag.f, drag.h, e.clientX - drag.sx, e.clientY - drag.sy, dw, dh); paint(); if (e.preventDefault) e.preventDefault();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { sel.addEventListener(ev, function () { drag = null; }); });
+    bReset.addEventListener('click', function () { f = {x: 0, y: 0, w: 1, h: 1}; paint(); });
+    s.ask = function () {
+      return new Promise(function (resolve) {
+        done = resolve;
+        primary.addEventListener('click', function () { var r = changed() ? {x: f.x * NW, y: f.y * NH, w: f.w * NW, h: f.h * NH} : null; done = null; resolve({crop: r}); });
+        bCancel.addEventListener('click', function () { done = null; resolve({cancel: true}); });
+      });
+    };
+    s.cancel = function () { if (done) { var d = done; done = null; d({cancel: true}); } };
+    document.body.appendChild(s.root);
+    try { history.pushState({v10crop: 1}, ''); s.mine = true; } catch (e) {}
+    paint();
+    s.reading = function (thumb) {
+      s.stage = 'reading'; box.innerHTML = '<h3>🔍 Reading your screenshot</h3>';
+      var rd = mk('div', 'v10rd'); rd.appendChild(thumb); rd.appendChild(mk('div', 'v10scan')); box.appendChild(rd);
+      var msg = mk('div', 'v10step', '<b></b><span></span>'), bar = mk('div', 'v10bar', '<i></i>'), t0 = Date.now();
+      var steps = [[0, '📤 Sending your picture…'], [2500, '🔍 Finding your name and UID…'], [6000, '🧠 Reading the numbers…'], [11000, '⏳ Almost done…'], [18000, '⏳ Google is a little slow, still working…']];
+      box.appendChild(msg); box.appendChild(bar); box.appendChild(mk('p', 'v10small', 'Please wait, do not close this screen. Usually 5 to 10 seconds.'));
+      function upd() {
+        var t = Date.now() - t0, txt = steps[0][1]; steps.forEach(function (x) { if (t >= x[0]) txt = x[1]; });
+        msg.lastChild.textContent = txt; bar.firstChild.style.width = Math.min(92, 8 + 84 * (1 - Math.exp(-t / 7000))) + '%';
+      }
+      upd(); tick = setInterval(upd, 300);
+    };
+    s.finish = function () {
+      return new Promise(function (res) { clearInterval(tick); try { var m = box.querySelector('.v10step'); if (m) { m.innerHTML = '<span>✅ Done</span>'; box.querySelector('.v10bar i').style.width = '100%'; } } catch (e) {} setTimeout(res, 350); });
+    };
+    s.close = function () {
+      if (closed) return; closed = true; clearInterval(tick); window.removeEventListener('resize', paint);
+      try { s.root.remove(); } catch (e) {}
+      if (s.mine) { s.mine = false; swallow = true; setTimeout(function () { swallow = false; }, 800); try { history.back(); } catch (e) { swallow = false; } }
+      if (sess === s) sess = null;
+    };
+    sess = s; return s;
+  }
+  /* the phone Back button: while the crop screen is open it closes only this screen */
+  window.addEventListener('popstate', function (e) {
+    if (swallow) { swallow = false; e.stopImmediatePropagation(); return; }
+    if (!sess || !sess.mine) return;
+    e.stopImmediatePropagation();
+    if (sess.stage === 'reading') { try { history.pushState({v10crop: 1}, ''); } catch (x) {} return; }   // reading has started: stay
+    sess.mine = false; sess.cancel();
+  }, true);
+
+  function encode(c) {
+    var q = 0.9, u = c.toDataURL('image/jpeg', q).split(',')[1];
+    while (u.length > 2300000 && q > 0.4) { q -= 0.15; u = c.toDataURL('image/jpeg', q).split(',')[1]; }   // the server accepts up to ~2.6 MB of text per picture
+    return u;
+  }
+  function thumbOf(src, w, h) {
+    var k = Math.min(1, 360 / Math.max(w, 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c;
+  }
+  var busy = false;
+  window.shotRead = async function (file) {
+    if (busy) return {status: 'ERROR'};
+    busy = true;
+    var s = null;
+    try {
+      var img = await shotLoad(file);
+      s = session(img);
+      var pick = await s.ask();
+      if (pick.cancel) { ['gShot', 'wShot'].forEach(function (id) { var e = $$(id); if (e) e.value = ''; }); s.close(); return {status: 'CANCELLED'}; }
+      var payload = {image: shotFull(img)}, thumb;
+      if (pick.crop) {
+        var p = cropPlan(img.naturalWidth || img.width, img.naturalHeight || img.height, pick.crop), c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, p.w, p.h); x.drawImage(img, p.sx, p.sy, p.sw, p.sh, 0, 0, p.w, p.h);
+        payload.crop1 = encode(c); thumb = thumbOf(c, p.w, p.h);
+      } else { Object.assign(payload, shotCrops(img)); thumb = thumbOf(img, img.width, img.height); }
+      s.reading(thumb);
+      var d = await api('uidScan', payload);
+      if (d && d.status === 'SUCCESS') await s.finish();
+      s.close();
+      return d;
+    } catch (e) { if (s) s.close(); throw e; }
+    finally { busy = false; }
+  };
+
+  /* 3) the picture is chosen only ONCE: if the Game Profile is not complete yet, the picture chosen in the wallet is carried into the Game Profile screen */
+  var _ws = window.walletShot;
+  if (typeof _ws === 'function') window.walletShot = async function (inp) {
+    var f = inp && inp.files && inp.files[0];
+    if (!f) return _ws.apply(this, arguments);
+    try { if (!PROF.loaded) await checkProfile(); } catch (e) {}
+    if (!(PROF.loaded && !profOk())) return _ws.apply(this, arguments);
+    await _ws.apply(this, arguments);   // old code: opens the Game Profile screen and clears the wallet picture
+    profNext = function () { try { loadWalletInfo(); } catch (e) {} };   // after saving, the picture does not have to be chosen again
+    var g = $$('gShot');
+    try { var dt = new DataTransfer(); dt.items.add(f); if (g) g.files = dt.files; } catch (e) {}
+    return shotPick({files: [f]}, 'gUid', 'gIgn', 'gShotMsg');
   };
 })();
 </script>

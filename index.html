@@ -373,7 +373,7 @@ async function pwLoad() {
   try {
     const d = await api('pwStatus'); if (d.status !== 'SUCCESS') return;
     $('pwOldBox').style.display = d.viaPassword && d.hasPassword ? 'block' : 'none'; $('pwOld').required = d.viaPassword && d.hasPassword;
-    $('pwInfo').innerText = d.hasPassword ? 'Your password is asked every 14 days and when you use a new phone or browser.' : 'Set a password to keep your account safe.';
+    $('pwInfo').innerText = d.hasPassword ? 'Your password is asked only when you use a new phone or browser.' : 'Set a password to keep your account safe.';
     $('pwBtn').innerText = d.hasPassword ? 'Change password' : 'Set password';
   } catch (e) {}
 }
@@ -1162,7 +1162,7 @@ b.or:before,b.or:after{content:none;display:none}
   <span class="x" onclick="closeModals()">&times;</span>
   <div class="v9pane" id="v9PaneCreate">
     <h3>Create your account</h3>
-    <p>Choose a password now. You will need it to verify it is really you (every 14 days and on a new phone or browser).</p>
+    <p>Choose a password now. You will need it to verify it is really you on a new phone or browser.</p>
     <form id="v9CreateForm" autocomplete="off">
       <div class="fg"><label>Google email</label><input id="v9CrMail" class="fc" readonly></div>
       <div class="fg"><label>Create password</label><div class="pww"><input id="v9CrPw" class="fc" type="password" maxlength="64" autocomplete="new-password" required placeholder="8+ characters, letters and numbers"><button type="button" class="eye" onclick="tglPw('v9CrPw', this)">👁</button></div></div>
@@ -1173,7 +1173,7 @@ b.or:before,b.or:after{content:none;display:none}
   </div>
   <div class="v9pane" id="v9PanePw">
     <h3>Verify it is you</h3>
-    <p>For your safety, please type your password. We ask for it every 14 days and when you use a new phone or browser.</p>
+    <p>For your safety, please type your password. We ask for it when you use a new phone or browser.</p>
     <form id="v9PwForm">
       <div class="fg"><label>Email</label><input id="v9PwMail" class="fc" readonly></div>
       <div class="fg"><label>Password</label><div class="pww"><input id="v9PwIn" class="fc" type="password" maxlength="100" autocomplete="current-password" required placeholder="Your site password"><button type="button" class="eye" onclick="tglPw('v9PwIn', this)">👁</button></div></div>
@@ -1194,8 +1194,8 @@ b.or:before,b.or:after{content:none;display:none}
 </div></div>
 <script>
 /* ===== V9: LOGIN = "Access my account" + "Create account" =====
-   - Access my account: Google confirms which account this phone/browser uses. If you typed your password in the last 14 days on THIS
-     phone/browser, you go straight in. A new phone/browser, or more than 14 days, asks for the password.
+   - Access my account: Google confirms which account this phone/browser uses. If you typed your password on THIS
+     phone/browser, you go straight in (V12: this now lasts about a year). A new phone/browser asks for the password.
    - Create account: Google + a password together (password is now compulsory for every player).
    - Old accounts without a password: after Google, they must create one before they can enter.
    The server enforces this too (Code.gs V9), so an old page or a trick cannot skip the password. */
@@ -1520,6 +1520,7 @@ body:has(#vGamePlay.on) .tabbar{display:none}
     box.innerHTML = '<h3>✂️ Crop your screenshot</h3><p class="v10hint">Drag the gold box so it covers only your <b>name and UID</b>. Drag the corners or edges to resize. Cropping is optional.</p>';
     var stage = mk('div', 'v10stage'), im = mk('img'), sel = mk('div', 'v10sel');
     im.alt = ''; im.draggable = false; im.src = img.src;
+    ['n', 's', 'e', 'w'].forEach(function (h) { var d = mk('i', 'v12e v12e-' + h); d.setAttribute('data-h', h); sel.appendChild(d); });   // V12: the whole golden line can be dragged (strips come first, so the corner dots stay on top)
     ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) { var d = mk('i', 'v10h v10h-' + h); d.setAttribute('data-h', h); sel.appendChild(d); });
     stage.appendChild(im); stage.appendChild(sel); box.appendChild(stage);
     var primary = mk('button', 'gbtn', '🔍 Read screenshot'); primary.type = 'button'; primary.style.marginTop = '4px';
@@ -1634,6 +1635,29 @@ body:has(#vGamePlay.on) .tabbar{display:none}
     try { var dt = new DataTransfer(); dt.items.add(f); if (g) g.files = dt.files; } catch (e) {}
     return shotPick({files: [f]}, 'gUid', 'gIgn', 'gShotMsg');
   };
+})();
+</script>
+<script>
+/* ===== V12: (1) crop box: drag anywhere on the golden line, (2) Games section opens first after login. Nothing old was edited except 3 sentences of login text and 1 line in the crop screen. ===== */
+(function () {
+  'use strict';
+  var st = document.createElement('style');
+  st.textContent = '.v12e{position:absolute;display:block;touch-action:none}'
+    + '.v12e-n{left:14px;right:14px;top:-13px;height:26px;cursor:ns-resize}.v12e-s{left:14px;right:14px;bottom:-13px;height:26px;cursor:ns-resize}'
+    + '.v12e-w{top:14px;bottom:14px;left:-13px;width:26px;cursor:ew-resize}.v12e-e{top:14px;bottom:14px;right:-13px;width:26px;cursor:ew-resize}';
+  (document.head || document.documentElement).appendChild(st);
+
+  var wasIn = document.body.classList.contains('in'), tries = 0;
+  function openGamesFirst() {
+    var t = document.getElementById('nGames');
+    if (t) { try { t.click(); } catch (e) {} return; }
+    if (++tries < 20) setTimeout(openGamesFirst, 250);   // games.js not ready yet: try again for up to 5 seconds
+  }
+  new MutationObserver(function () {
+    var now = document.body.classList.contains('in');
+    if (now && !wasIn) { tries = 0; openGamesFirst(); }   // just logged in: show the Games section first
+    wasIn = now;
+  }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 })();
 </script>
 </body></html>
